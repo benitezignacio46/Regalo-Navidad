@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>🎁 Regalo Navideño</title>
+
+<style>
+  /* ============================================================
+     PALETA Y VARIABLES
+     ============================================================ */
+  :root{
+    --rojo:#c8102e;
+    --rojo-osc:#8f0a20;
+    --verde:#0b3d2e;
+    --verde-claro:#14624a;
+    --dorado:#f4c542;
+    --dorado-osc:#c99a1c;
+    --nieve:#fdfdff;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font-family:"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;
+    color:var(--nieve);
+    background:
+      radial-gradient(ellipse at 50% 0%, #1b6b52 0%, transparent 60%),
+      linear-gradient(180deg,#0a2e23 0%,#0b3d2e 55%,#061d16 100%);
+    overflow-x:hidden;
+    min-height:100vh;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    padding:24px 16px;
+  }
+
+  /* Canvas de nieve y confeti (detrás / encima del contenido) */
+  #snow{position:fixed;inset:0;z-index:0;pointer-events:none}
+  #confetti{position:fixed;inset:0;z-index:50;pointer-events:none}
+
+  main{position:relative;z-index:1;width:100%;max-width:560px;text-align:center}
+
+  /* ============================================================
+     TÍTULOS
+     ============================================================ */
+  .kicker{
+    display:inline-block;padding:6px 16px;border-radius:999px;
+    background:rgba(244,197,66,.15);border:1px solid rgba(244,197,66,.5);
+    color:var(--dorado);font-size:.85rem;letter-spacing:.12em;text-transform:uppercase;
+  }
+  h1{
+    margin:16px 0 8px;font-size:clamp(1.9rem,6vw,3rem);line-height:1.1;
+    text-shadow:0 4px 20px rgba(0,0,0,.4);
+  }
+  h1 span{color:var(--dorado)}
+  .sub{opacity:.85;font-size:1.05rem;margin-bottom:8px}
+  .hint{margin-top:18px;font-size:.95rem;color:var(--dorado);animation:pulse 2s ease-in-out infinite}
+  @keyframes pulse{0%,100%{opacity:.55}50%{opacity:1}}
+
+  /* ============================================================
+     REGALO (CSS puro)
+     ============================================================ */
+  .gift-wrap{
+    position:relative;width:220px;height:230px;margin:36px auto 0;
+    cursor:pointer;-webkit-tap-highlight-color:transparent;
+  }
+  .gift{position:absolute;inset:0;animation:shake 3s ease-in-out infinite;transform-origin:50% 100%}
+  @keyframes shake{
+    0%,60%,100%{transform:rotate(0)}
+    64%{transform:rotate(-4deg)} 68%{transform:rotate(4deg)}
+    72%{transform:rotate(-3deg)} 76%{transform:rotate(3deg)}
+    80%{transform:rotate(0)}
+  }
+  .gift-wrap:hover .gift{animation-duration:1.2s}
+  .gift-wrap.open .gift{animation:none}
+
+  /* Cuerpo */
+  .box{
+    position:absolute;bottom:0;left:10px;right:10px;height:150px;
+    background:linear-gradient(135deg,var(--rojo),var(--rojo-osc));
+    border-radius:6px 6px 14px 14px;
+    box-shadow:0 18px 30px rgba(0,0,0,.45), inset 0 -10px 0 rgba(0,0,0,.12);
+  }
+  .box::before{ /* cinta vertical */
+    content:"";position:absolute;top:0;bottom:0;left:50%;width:34px;transform:translateX(-50%);
+    background:linear-gradient(90deg,var(--dorado-osc),var(--dorado),var(--dorado-osc));
+  }
+
+  /* Tapa */
+  .lid{
+    position:absolute;bottom:140px;left:0;right:0;height:56px;
+    background:linear-gradient(135deg,#e0153a,var(--rojo));
+    border-radius:10px;
+    box-shadow:0 8px 14px rgba(0,0,0,.35);
+    transition:transform .9s cubic-bezier(.3,1.4,.5,1), opacity .9s ease .3s;
+    transform-origin:0% 100%;
+    z-index:3;
+  }
+  .lid::before{ /* cinta de la tapa */
+    content:"";position:absolute;top:0;bottom:0;left:50%;width:34px;transform:translateX(-50%);
+    background:linear-gradient(90deg,var(--dorado-osc),var(--dorado),var(--dorado-osc));
+  }
+  /* Moño */
+  .bow{position:absolute;top:-34px;left:50%;width:0;height:0;z-index:4}
+  .bow i{
+    position:absolute;width:56px;height:40px;border:9px solid var(--dorado);
+    border-radius:50% 50% 50% 0;top:0;
+  }
+  .bow i:first-child{left:-60px;transform:rotate(-20deg)}
+  .bow i:last-child{left:4px;transform:scaleX(-1) rotate(-20deg)}
+  .bow b{
+    position:absolute;left:-12px;top:20px;width:24px;height:24px;border-radius:50%;
+    background:radial-gradient(circle at 35% 35%,#ffe27a,var(--dorado-osc));
+    box-shadow:0 2px 4px rgba(0,0,0,.4);
+  }
+
+  /* Brillo que sale al abrir */
+  .glow{
+    position:absolute;left:50%;top:40%;width:20px;height:20px;border-radius:50%;
+    background:radial-gradient(circle,#fff 0%,var(--dorado) 40%,transparent 70%);
+    transform:translate(-50%,-50%) scale(0);opacity:0;z-index:2;pointer-events:none;
+  }
+  .gift-wrap.open .glow{animation:burst 1.2s ease-out forwards}
+  @keyframes burst{
+    0%{transform:translate(-50%,-50%) scale(0);opacity:1}
+    100%{transform:translate(-50%,-50%) scale(22);opacity:0}
+  }
+
+  /* Estado abierto: la tapa sale volando */
+  .gift-wrap.open .lid{transform:translate(-40px,-120px) rotate(-28deg);opacity:0}
+  .gift-wrap.open{cursor:default}
+
+  /* ============================================================
+     MODAL / TARJETA
+     ============================================================ */
+  .overlay{
+    position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;
+    padding:16px;background:rgba(3,15,11,.7);backdrop-filter:blur(4px);
+    opacity:0;visibility:hidden;transition:opacity .4s, visibility .4s;
+  }
+  .overlay.show{opacity:1;visibility:visible}
+  .card{
+    width:100%;max-width:440px;max-height:92vh;overflow:auto;
+    background:linear-gradient(160deg,#fffdf7,#f6efe0);color:#2a1a14;
+    border-radius:22px;padding:28px 24px;text-align:center;
+    border:3px solid var(--dorado);
+    box-shadow:0 30px 60px rgba(0,0,0,.55);
+    transform:translateY(30px) scale(.94);transition:transform .5s cubic-bezier(.2,1.3,.4,1);
+  }
+  .overlay.show .card{transform:none}
+  .card h2{color:var(--rojo);font-size:1.6rem;margin-bottom:6px}
+  .card p.lead{font-size:.98rem;margin-bottom:18px;color:#5a4038}
+
+  label{display:block;text-align:left;font-weight:600;font-size:.9rem;margin-bottom:6px}
+  input[type=text]{
+    width:100%;padding:14px;font-size:1.05rem;border-radius:12px;
+    border:2px solid #d9cdb4;background:#fff;color:#2a1a14;outline:none;
+    letter-spacing:.04em;transition:border-color .2s, box-shadow .2s;
+  }
+  input[type=text]:focus{border-color:var(--verde-claro);box-shadow:0 0 0 4px rgba(20,98,74,.18)}
+  input.invalid{border-color:var(--rojo);box-shadow:0 0 0 4px rgba(200,16,46,.15)}
+  .field-error{min-height:1.2em;text-align:left;font-size:.82rem;color:var(--rojo);margin-top:6px}
+
+  .btn{
+    width:100%;margin-top:10px;padding:15px;font-size:1.05rem;font-weight:700;
+    border:none;border-radius:12px;cursor:pointer;color:#fff;
+    background:linear-gradient(135deg,var(--verde-claro),var(--verde));
+    box-shadow:0 6px 0 #062a1f, 0 10px 18px rgba(0,0,0,.25);
+    transition:transform .1s, box-shadow .1s, filter .2s;
+  }
+  .btn:hover{filter:brightness(1.1)}
+  .btn:active{transform:translateY(4px);box-shadow:0 2px 0 #062a1f}
+  .btn:disabled{opacity:.6;cursor:not-allowed}
+
+  /* Ayuda desplegable */
+  details{margin-top:18px;text-align:left;font-size:.88rem;color:#5a4038}
+  summary{cursor:pointer;font-weight:600;color:var(--verde-claro);list-style:none}
+  summary::-webkit-details-marker{display:none}
+  summary::before{content:"❔ "}
+  details ol{margin:10px 0 0 20px;line-height:1.55}
+  details code{background:#efe6d2;padding:1px 6px;border-radius:5px}
+
+  /* Estados */
+  .status{display:none;margin-top:6px;padding:16px;border-radius:14px;font-weight:600;line-height:1.4}
+  .status.show{display:block}
+  .status.loading{background:#fff4d6;color:#7a5a00}
+  .status.ok{background:#dff5e8;color:#0d5a34}
+  .status.err{background:#fde1e5;color:#8f0a20}
+  .spinner{
+    display:inline-block;width:16px;height:16px;margin-right:8px;vertical-align:-2px;
+    border:3px solid rgba(122,90,0,.3);border-top-color:#7a5a00;border-radius:50%;
+    animation:spin .8s linear infinite;
+  }
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .hidden{display:none !important}
+
+  /* Mensaje "ya reclamado" */
+  .claimed{
+    margin-top:28px;padding:20px 22px;border-radius:18px;
+    background:rgba(255,255,255,.08);border:1px solid rgba(244,197,66,.5);
+  }
+  .claimed h2{color:var(--dorado);margin-bottom:6px}
+
+  footer{margin-top:30px;font-size:.8rem;opacity:.55}
+
+  @media (max-width:420px){
+    .gift-wrap{transform:scale(.88);margin-top:20px}
+    .card{padding:22px 18px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    .gift,.hint{animation:none}
+  }
+</style>
+</head>
+<body>
+
+<canvas id="snow"></canvas>
+<canvas id="confetti"></canvas>
+
+<main>
+  <span class="kicker">🎄 Evento Navideño</span>
+  <h1>¡Feliz Navidad con <span id="nombreStreamer">TuStreamer</span>!</h1>
+  <p class="sub">Tenemos un regalo especial para nuestra comunidad ✨</p>
+
+  <!-- Regalo interactivo -->
+  <div class="gift-wrap" id="gift" role="button" tabindex="0" aria-label="Abrir regalo">
+    <div class="glow"></div>
+    <div class="gift">
+      <div class="lid">
+        <div class="bow"><i></i><i></i><b></b></div>
+      </div>
+      <div class="box"></div>
+    </div>
+  </div>
+  <p class="hint" id="hint">👆 Toca el regalo para abrirlo</p>
+
+  <!-- Mensaje si ya reclamó (se muestra por JS) -->
+  <div class="claimed hidden" id="claimedMsg">
+    <h2>🎁 ¡Ya canjeaste tu regalo!</h2>
+    <p>Tu rol navideño ya está en el servidor. ¡Gracias por ser parte de la comunidad! 💚❤️</p>
+  </div>
+
+  <footer>Hecho con ❤️ para la comunidad</footer>
+</main>
+
+<!-- Modal con el formulario -->
+<div class="overlay" id="overlay">
+  <div class="card">
+    <h2>🎅 ¡Tu regalo!</h2>
+    <p class="lead">Reclama tu <strong>rol navideño exclusivo</strong> en Discord.</p>
+
+    <form id="form" novalidate>
+      <label for="userId">Tu ID numérico de Discord</label>
+      <input type="text" id="userId" inputmode="numeric" autocomplete="off"
+             placeholder="Ej: 123456789012345678" maxlength="20">
+      <div class="field-error" id="fieldError"></div>
+      <button class="btn" id="submitBtn" type="submit">Reclamar Rol Navideño</button>
+    </form>
+
+    <div class="status" id="status"></div>
+
+    <details id="help">
+      <summary>¿Cómo obtengo mi ID de Discord?</summary>
+      <ol>
+        <li>Ve a <code>Ajustes de usuario → Avanzado</code> y activa el <strong>Modo desarrollador</strong>.</li>
+        <li>Haz clic derecho (o mantén pulsado en el móvil) sobre tu nombre o avatar y elige <strong>“Copiar ID de usuario”</strong>.</li>
+      </ol>
+    </details>
+  </div>
+</div>
+
+<script>
+/* ==============================================================
+   ⚙️  CONFIGURACIÓN — EDITA ESTAS 3 LÍNEAS
+   ============================================================== */
+
+// 1) Ruta de tu servidor Node (ya viene lista: "/reclamar"). Si alojas la página en otro dominio, pon la URL completa, ej: "https://mi-app.onrender.com/reclamar"
+const WEBHOOK_URL = "/reclamar";
+
+// 2) 👉 NOMBRE DE TU STREAMER (aparece en el título)
+const NOMBRE_STREAMER = "Sara_Lynx";
+
+// 3) Método de envío: "POST" (recomendado) o "GET"
+const METODO = "POST";
+
+// Clave interna de localStorage (cámbiala cada año si quieres reiniciar)
+const STORAGE_KEY = "regaloNavidad_reclamado_2026";
+
+/* ============================================================
+   INICIO
+   ============================================================ */
+document.getElementById("nombreStreamer").textContent = NOMBRE_STREAMER;
+
+const $ = (id) => document.getElementById(id);
+const gift = $("gift"), overlay = $("overlay"), form = $("form"),
+      input = $("userId"), fieldError = $("fieldError"),
+      statusBox = $("status"), submitBtn = $("submitBtn"),
+      claimedMsg = $("claimedMsg"), hint = $("hint"), help = $("help");
+
+// Si ya reclamó, mostramos mensaje amistoso y ocultamos el regalo
+if (localStorage.getItem(STORAGE_KEY)) {
+  gift.classList.add("hidden");
+  hint.classList.add("hidden");
+  claimedMsg.classList.remove("hidden");
+}
+
+/* ============================================================
+   ABRIR REGALO
+   ============================================================ */
+let abierto = false;
+function abrirRegalo(){
+  if (abierto) return;
+  abierto = true;
+  gift.classList.add("open");
+  hint.classList.add("hidden");
+  lanzarConfeti();
+  setTimeout(() => { overlay.classList.add("show"); input.focus({preventScroll:true}); }, 1100);
+}
+gift.addEventListener("click", abrirRegalo);
+gift.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); abrirRegalo(); } });
+
+/* ============================================================
+   FORMULARIO + VALIDACIÓN
+   ============================================================ */
+// Solo permite dígitos mientras se escribe
+input.addEventListener("input", () => {
+  input.value = input.value.replace(/\D/g, "");
+  input.classList.remove("invalid");
+  fieldError.textContent = "";
+});
+
+// ID de Discord = 17 a 20 dígitos
+const ID_VALIDO = /^\d{17,20}$/;
+
+function mostrarEstado(tipo, html){
+  statusBox.className = "status show " + tipo;
+  statusBox.innerHTML = html;
+}
+
+form.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const userId = input.value.trim();
+
+  if (!ID_VALIDO.test(userId)) {
+    input.classList.add("invalid");
+    fieldError.textContent = "El ID debe tener solo números, entre 17 y 20 dígitos.";
+    return;
+  }
+
+  // ----- Estado: cargando -----
+  submitBtn.disabled = true; input.disabled = true;
+  mostrarEstado("loading", '<span class="spinner"></span>Enviando tu regalo a Discord...');
+
+  try {
+    await enviarAlWebhook(userId);
+
+    // ----- Estado: éxito -----
+    localStorage.setItem(STORAGE_KEY, "1");
+    form.classList.add("hidden");   // ocultar formulario → evita envíos repetidos
+    help.classList.add("hidden");
+    mostrarEstado("ok", "🎉 ¡Listo! Ya tienes tu rol navideño en el servidor.");
+    lanzarConfeti();
+  } catch (err) {
+    console.error("Error al reclamar:", err);
+    // ----- Estado: error -----
+    submitBtn.disabled = false; input.disabled = false;
+    mostrarEstado("err", "No se pudo entregar el rol. Verifica que tu ID sea correcto y que estés dentro del servidor.");
+  }
+});
+
+/* ============================================================
+   PETICIÓN AL WEBHOOK
+   ============================================================ */
+async function enviarAlWebhook(userId){
+  // MODO DEMO: si aún no pegaste tu URL, simula un envío exitoso para que pruebes el diseño
+  if (!WEBHOOK_URL || WEBHOOK_URL.includes("PEGA_AQUI")) {
+    console.warn("WEBHOOK_URL sin configurar: modo demo.");
+    await new Promise(r => setTimeout(r, 1500));
+    return;
+  }
+
+  let res;
+  if (METODO === "GET") {
+    const url = WEBHOOK_URL + (WEBHOOK_URL.includes("?") ? "&" : "?") + "userId=" + encodeURIComponent(userId);
+    res = await fetch(url);
+  } else {
+    // Enviamos JSON; el servidor Node lo lee con express.json()
+    res = await fetch(WEBHOOK_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ userId })
+    });
+  }
+  if (!res.ok) throw new Error("HTTP " + res.status);
+}
+
+/* ============================================================
+   NIEVE (canvas ligero)
+   ============================================================ */
+(function nieve(){
+  const c = $("snow"), ctx = c.getContext("2d");
+  let w, h, copos = [];
+  const reducir = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  function resize(){
+    w = c.width = innerWidth; h = c.height = innerHeight;
+    const cantidad = Math.min(140, Math.floor(w / 9));
+    copos = Array.from({length: cantidad}, () => nuevo(true));
+  }
+  function nuevo(inicial){
+    return {
+      x: Math.random()*w, y: inicial ? Math.random()*h : -10,
+      r: Math.random()*2.8 + .8, v: Math.random()*.9 + .4,
+      d: Math.random()*Math.PI*2, a: Math.random()*.5 + .4
+    };
+  }
+  function frame(){
+    ctx.clearRect(0,0,w,h);
+    for (const f of copos){
+      f.d += .01; f.y += f.v; f.x += Math.sin(f.d)*.5;
+      if (f.y > h + 5) Object.assign(f, nuevo(false), {x: Math.random()*w});
+      ctx.beginPath();
+      ctx.fillStyle = "rgba(255,255,255," + f.a + ")";
+      ctx.arc(f.x, f.y, f.r, 0, Math.PI*2); ctx.fill();
+    }
+    if (!reducir) requestAnimationFrame(frame);
+  }
+  addEventListener("resize", resize);
+  resize(); frame();
+})();
+
+/* ============================================================
+   CONFETI (canvas)
+   ============================================================ */
+const cc = $("confetti"), cctx = cc.getContext("2d");
+let piezas = [], confetiActivo = false;
+function ajustarConfeti(){ cc.width = innerWidth; cc.height = innerHeight; }
+addEventListener("resize", ajustarConfeti); ajustarConfeti();
+
+function lanzarConfeti(){
+  const colores = ["#c8102e","#f4c542","#14624a","#ffffff","#ff6b81"];
+  const rect = gift.getBoundingClientRect();
+  const ox = rect.left + rect.width/2, oy = rect.top + rect.height/3;
+  for (let i = 0; i < 140; i++){
+    const ang = Math.random()*Math.PI*2, vel = Math.random()*9 + 3;
+    piezas.push({
+      x: ox, y: oy, vx: Math.cos(ang)*vel, vy: Math.sin(ang)*vel - 6,
+      g: .28, s: Math.random()*8 + 4, rot: Math.random()*6, vr: (Math.random()-.5)*.4,
+      c: colores[(Math.random()*colores.length)|0], vida: 160
+    });
+  }
+  if (!confetiActivo){ confetiActivo = true; animarConfeti(); }
+}
+function animarConfeti(){
+  cctx.clearRect(0,0,cc.width,cc.height);
+  piezas = piezas.filter(p => p.vida > 0 && p.y < cc.height + 20);
+  for (const p of piezas){
+    p.vy += p.g; p.x += p.vx; p.y += p.vy; p.vx *= .99; p.rot += p.vr; p.vida--;
+    cctx.save(); cctx.translate(p.x, p.y); cctx.rotate(p.rot);
+    cctx.globalAlpha = Math.min(1, p.vida/40);
+    cctx.fillStyle = p.c; cctx.fillRect(-p.s/2, -p.s/4, p.s, p.s/2);
+    cctx.restore();
+  }
+  if (piezas.length) requestAnimationFrame(animarConfeti);
+  else { confetiActivo = false; cctx.clearRect(0,0,cc.width,cc.height); }
+}
+</script>
+</body>
+</html>
